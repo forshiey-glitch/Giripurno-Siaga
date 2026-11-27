@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
 import webpush, { type PushSubscription } from 'web-push';
+import { getKvClient } from '@/lib/kv';
 import {
   GIRIPURNO_CONFIG,
   evaluateRisk,
@@ -11,15 +11,6 @@ import {
 } from '@/lib/wildfire';
 
 export const dynamic = 'force-dynamic';
-
-function getRedis() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) {
-    throw new Error('Upstash Redis environment variables are missing.');
-  }
-  return new Redis({ url, token });
-}
 
 function safeCompare(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -88,13 +79,13 @@ export async function GET(request: Request) {
     let sentCount = 0;
     let removedCount = 0;
 
-    // 4. Jika berisiko, ambil semua subscription dari Upstash Redis (sub:*) dan kirim push
+    // 4. Jika berisiko, ambil semua subscription dari Vercel KV (sub:*) dan kirim push
     if (shouldNotify) {
-      const redis = getRedis();
-      const keys = await redis.keys('sub:*');
+      const kv = getKvClient();
+      const keys = await kv.keys('sub:*');
 
       if (keys.length > 0) {
-        const subs = await redis.mget<Array<PushSubscription | null>>(...keys);
+        const subs = await kv.mget<Array<PushSubscription | null>>(...keys);
         const title = risk.hotspotTrigger
           ? 'Titik Panas Terdeteksi — Giripurno'
           : 'Waspada Kebakaran Hutan — Giripurno';
@@ -102,7 +93,7 @@ export async function GET(request: Request) {
         const messages: string[] = [];
         if (risk.hotspotTrigger) {
           messages.push(
-            `${hotspots.length} titik panas (confidence ≥ nominal) terdeteksi di sekitar Giripurno/Bumiaji.`
+            `${hotspots.length} titik panas (confidence nominal/high) terdeteksi di sekitar Giripurno/Bumiaji.`
           );
         }
         if (risk.weatherTrigger) {
@@ -126,7 +117,7 @@ export async function GET(request: Request) {
               } catch (err) {
                 const statusCode = (err as { statusCode?: number })?.statusCode;
                 if (statusCode === 404 || statusCode === 410) {
-                  await redis.del(`sub:${sub.endpoint}`);
+                  await kv.del(`sub:${sub.endpoint}`);
                   removedCount += 1;
                 }
               }

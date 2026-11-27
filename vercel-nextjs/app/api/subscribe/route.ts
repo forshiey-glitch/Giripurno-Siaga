@@ -1,15 +1,6 @@
-import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
 import type { PushSubscription } from 'web-push';
-
-function getRedis() {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) {
-    throw new Error('Upstash Redis environment variables are missing.');
-  }
-  return new Redis({ url, token });
-}
+import { getKvClient } from '@/lib/kv';
 
 function isValidSubscription(input: unknown): input is PushSubscription {
   if (!input || typeof input !== 'object') return false;
@@ -47,9 +38,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const redis = getRedis();
+    const kv = getKvClient();
     const key = `sub:${subscription.endpoint}`;
-    await redis.set(key, subscription);
+    await kv.set(key, subscription);
 
     return NextResponse.json({ ok: true, key }, { status: 201 });
   } catch (err) {
@@ -65,8 +56,8 @@ export async function DELETE(request: Request) {
     if (!endpoint) {
       return NextResponse.json({ error: 'Endpoint diperlukan.' }, { status: 400 });
     }
-    const redis = getRedis();
-    await redis.del(`sub:${endpoint}`);
+    const kv = getKvClient();
+    await kv.del(`sub:${endpoint}`);
     return NextResponse.json({ ok: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Gagal menghapus subscription.';
