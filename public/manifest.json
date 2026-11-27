@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Siaga Karhutla Giripurno",
+  "short_name": "Siaga Api",
+  "description": "Sistem peringatan dini kebakaran hutan dan lahan untuk Desa Giripurno, Kecamatan Bumiaji, Kota Batu.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0F291E",
+  "theme_color": "#0F291E",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

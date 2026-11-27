@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+body {
+  background-color: #f4f6f4;
+  color: #0f172a;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Siaga Karhutla Giripurno",
+  "description": "Sistem peringatan dini kebakaran hutan dan lahan untuk Desa Giripurno, Kecamatan Bumiaji, Kota Batu menggunakan data BMKG dan NASA FIRMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
