@@ -15,7 +15,7 @@ import {
   Thermometer,
   Wind,
 } from 'lucide-react';
-import { LandUseMapSection } from '@/components/LandUseMapSection';
+import dynamic from 'next/dynamic';
 import {
   GIRIPURNO_CONFIG,
   evaluateRisk,
@@ -23,6 +23,18 @@ import {
   type BmkgWeatherSlot,
   type FirmsHotspot,
 } from '@/lib/wildfire';
+
+const LandUseMapSection = dynamic(
+  () => import('@/components/LandUseMapSection').then((mod) => mod.LandUseMapSection),
+  {
+    ssr: false,
+    loading: () => (
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <p className="text-sm text-slate-500">Memuat peta satelit...</p>
+      </section>
+    ),
+  }
+);
 
 interface FirmsResponse {
   configured: boolean;

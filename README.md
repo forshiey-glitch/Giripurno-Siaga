@@ -35,9 +35,10 @@ vercel-nextjs/
 │   ├── layout.tsx
 │   └── page.tsx                     # Dashboard mobile-first + fetch realtime BMKG di client
 ├── components/
-│   ├── GiripurnoLeafletMap.tsx      # Peta satelit Esri World Imagery + marker & sorotan zona
-│   └── LandUseMapSection.tsx        # Sinkronisasi Peta Leaflet & Diagram Lingkaran Recharts v3
+│   ├── LandUseMapSection.tsx        # Sinkronisasi Peta Leaflet (dynamic ssr: false) & Recharts v3
+│   └── MapComponent.tsx             # Peta satelit Esri World Imagery + marker pusat (client-only)
 ├── lib/
+│   ├── land-use.ts                  # Data statis tutupan lahan & koordinat pusat (SSR-safe)
 │   ├── redis.ts                     # Koneksi @upstash/redis via Redis.fromEnv() (UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN)
 │   └── wildfire.ts                  # Parser BMKG, parser CSV FIRMS, & evaluasi risiko
 ├── public/

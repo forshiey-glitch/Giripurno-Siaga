@@ -4,13 +4,13 @@ import dynamic from 'next/dynamic';
 import { Layers, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { LAND_USE_DATA } from './GiripurnoLeafletMap';
+import { LAND_USE_DATA } from '@/lib/land-use';
 
-const GiripurnoLeafletMap = dynamic(() => import('./GiripurnoLeafletMap'), {
+const MapComponent = dynamic(() => import('@/components/MapComponent'), {
   ssr: false,
   loading: () => (
     <div className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-slate-500">
-      Memuat peta satelit Desa Giripurno...
+      <p>Memuat peta satelit...</p>
     </div>
   ),
 });
@@ -70,7 +70,7 @@ export function LandUseMapSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-2.5">
           <div className="relative z-0 h-[320px] sm:h-[380px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-            <GiripurnoLeafletMap
+            <MapComponent
               activeIndex={activeIndex}
               basemap={basemap}
             />
