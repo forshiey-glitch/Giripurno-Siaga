@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { PushSubscription } from 'web-push';
-import { getKvClient } from '@/lib/kv';
+import { getRedisClient } from '@/lib/redis';
 
 function isValidSubscription(input: unknown): input is PushSubscription {
   if (!input || typeof input !== 'object') return false;
@@ -38,9 +38,9 @@ export async function POST(request: Request) {
       );
     }
 
-    const kv = getKvClient();
+    const redis = getRedisClient();
     const key = `sub:${subscription.endpoint}`;
-    await kv.set(key, subscription);
+    await redis.set(key, subscription);
 
     return NextResponse.json({ ok: true, key }, { status: 201 });
   } catch (err) {
@@ -56,8 +56,8 @@ export async function DELETE(request: Request) {
     if (!endpoint) {
       return NextResponse.json({ error: 'Endpoint diperlukan.' }, { status: 400 });
     }
-    const kv = getKvClient();
-    await kv.del(`sub:${endpoint}`);
+    const redis = getRedisClient();
+    await redis.del(`sub:${endpoint}`);
     return NextResponse.json({ ok: true });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Gagal menghapus subscription.';

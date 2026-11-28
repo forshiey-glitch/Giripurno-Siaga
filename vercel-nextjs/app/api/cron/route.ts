@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import webpush, { type PushSubscription } from 'web-push';
-import { getKvClient } from '@/lib/kv';
+import { getRedisClient } from '@/lib/redis';
 import {
   GIRIPURNO_CONFIG,
   evaluateRisk,
@@ -79,13 +79,13 @@ export async function GET(request: Request) {
     let sentCount = 0;
     let removedCount = 0;
 
-    // 4. Jika berisiko, ambil semua subscription dari Vercel KV (sub:*) dan kirim push
+    // 4. Jika berisiko, ambil semua subscription dari Upstash Redis (sub:*) dan kirim push
     if (shouldNotify) {
-      const kv = getKvClient();
-      const keys = await kv.keys('sub:*');
+      const redis = getRedisClient();
+      const keys = await redis.keys('sub:*');
 
       if (keys.length > 0) {
-        const subs = await kv.mget<Array<PushSubscription | null>>(...keys);
+        const subs = await redis.mget<Array<PushSubscription | null>>(...keys);
         const title = risk.hotspotTrigger
           ? 'Titik Panas Terdeteksi — Giripurno'
           : 'Waspada Kebakaran Hutan — Giripurno';
@@ -117,7 +117,7 @@ export async function GET(request: Request) {
               } catch (err) {
                 const statusCode = (err as { statusCode?: number })?.statusCode;
                 if (statusCode === 404 || statusCode === 410) {
-                  await kv.del(`sub:${sub.endpoint}`);
+                  await redis.del(`sub:${sub.endpoint}`);
                   removedCount += 1;
                 }
               }

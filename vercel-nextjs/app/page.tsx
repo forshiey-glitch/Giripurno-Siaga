@@ -154,7 +154,7 @@ export default function HomePage() {
         body: JSON.stringify(subscription.toJSON()),
       });
 
-      if (!saveRes.ok) throw new Error('Gagal menyimpan langganan ke Vercel KV.');
+      if (!saveRes.ok) throw new Error('Gagal menyimpan langganan ke Upstash Redis.');
       setSubscribed(true);
       setPushMessage('Peringatan berhasil diaktifkan untuk perangkat ini.');
     } catch (err) {

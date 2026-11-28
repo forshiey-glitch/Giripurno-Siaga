@@ -33,16 +33,13 @@ const activeVapid =
 
 webpush.setVapidDetails(vapidSubject, activeVapid.publicKey, activeVapid.privateKey);
 
-// Initialize Upstash Redis (Vercel KV compatible) with in-memory fallback for preview
-const redisUrl =
-  process.env.KV_REST_API_URL?.trim() || process.env.UPSTASH_REDIS_REST_URL?.trim();
-const redisToken =
-  process.env.KV_REST_API_TOKEN?.trim() || process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+// Initialize Upstash Redis via Redis.fromEnv() with in-memory fallback for preview
+const hasUpstashEnv = Boolean(
+  process.env.UPSTASH_REDIS_REST_URL?.trim() &&
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
+);
 
-const redis =
-  redisUrl && redisToken
-    ? new Redis({ url: redisUrl, token: redisToken })
-    : null;
+const redis = hasUpstashEnv ? Redis.fromEnv() : null;
 
 const memorySubscriptions = new Map<string, PushSubscription>();
 

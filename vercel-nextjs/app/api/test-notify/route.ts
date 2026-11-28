@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import webpush, { type PushSubscription } from 'web-push';
-import { getKvClient } from '@/lib/kv';
+import { getRedisClient } from '@/lib/redis';
 
 function isValidSubscription(input: unknown): input is PushSubscription {
   if (!input || typeof input !== 'object') return false;
@@ -46,17 +46,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const kv = getKvClient();
-    let targetSub = await kv.get<PushSubscription>(`sub:${endpoint}`);
+    const redis = getRedisClient();
+    let targetSub = await redis.get<PushSubscription>(`sub:${endpoint}`);
 
     if (!targetSub && isValidSubscription(bodySubscription)) {
-      await kv.set(`sub:${endpoint}`, bodySubscription);
+      await redis.set(`sub:${endpoint}`, bodySubscription);
       targetSub = bodySubscription;
     }
 
     if (!targetSub) {
       return NextResponse.json(
-        { error: 'Subscription tidak ditemukan di Vercel KV.' },
+        { error: 'Subscription tidak ditemukan di Upstash Redis.' },
         { status: 404 }
       );
     }
