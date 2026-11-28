@@ -10,10 +10,12 @@ import {
   MapPin,
   RefreshCw,
   Satellite,
+  Send,
   ShieldCheck,
   Thermometer,
   Wind,
 } from 'lucide-react';
+import { LandUseMapSection } from '@/components/LandUseMapSection';
 import {
   GIRIPURNO_CONFIG,
   evaluateRisk,
@@ -74,6 +76,7 @@ export default function HomePage() {
 
   const [subscribed, setSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
+  const [testingNotify, setTestingNotify] = useState(false);
   const [pushMessage, setPushMessage] = useState<string | null>(null);
 
   const fetchRealtimeData = useCallback(async () => {
@@ -151,13 +154,45 @@ export default function HomePage() {
         body: JSON.stringify(subscription.toJSON()),
       });
 
-      if (!saveRes.ok) throw new Error('Gagal menyimpan langganan ke Upstash Redis.');
+      if (!saveRes.ok) throw new Error('Gagal menyimpan langganan ke Vercel KV.');
       setSubscribed(true);
       setPushMessage('Peringatan berhasil diaktifkan untuk perangkat ini.');
     } catch (err) {
       setPushMessage(err instanceof Error ? err.message : 'Gagal mengaktifkan notifikasi.');
     } finally {
       setSubscribing(false);
+    }
+  }
+
+  async function handleTestNotify() {
+    setTestingNotify(true);
+    setPushMessage('Menunggu 2 detik sebelum mengirim notifikasi uji coba...');
+    try {
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const subscription = await reg?.pushManager.getSubscription();
+      if (!subscription) {
+        throw new Error('Subscription tidak ditemukan di perangkat.');
+      }
+
+      const res = await fetch('/api/test-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint: subscription.endpoint,
+          subscription: subscription.toJSON(),
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(errData.error || 'Gagal mengirim notifikasi tes.');
+      }
+
+      setPushMessage('Notifikasi tes berhasil dikirim melalui Service Worker.');
+    } catch (err) {
+      setPushMessage(err instanceof Error ? err.message : 'Gagal mengirim notifikasi tes.');
+    } finally {
+      setTestingNotify(false);
     }
   }
 
@@ -264,24 +299,43 @@ export default function HomePage() {
             </section>
 
             {subscribed ? (
-              <div className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <CheckCircle2 className="h-6 w-6 text-emerald-700 shrink-0" />
+              <div className="rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5 space-y-3">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-700 shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm sm:text-base font-bold">Peringatan Kebakaran Hutan Aktif</p>
-                    <p className="text-xs sm:text-sm text-slate-600">
+                    <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
                       Notifikasi akan dikirim otomatis saat risiko tinggi terdeteksi.
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleUnsubscribe}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
-                >
-                  <BellOff className="h-4 w-4" />
-                  <span>Nonaktifkan</span>
-                </button>
+
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleTestNotify}
+                    disabled={testingNotify}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+                  >
+                    <Send className="h-4 w-4 shrink-0" />
+                    <span>
+                      {testingNotify ? 'Mengirim (2 Detik)...' : 'Coba Tes Notifikasi (2 Detik)'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleUnsubscribe}
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
+                  >
+                    <BellOff className="h-4 w-4" />
+                    <span>Nonaktifkan</span>
+                  </button>
+                </div>
+
+                <p className="text-xs text-slate-600 leading-relaxed pt-1">
+                  Tips: Tekan tombol ini, lalu segera tutup browser atau buka aplikasi lain. Notifikasi akan tetap muncul dalam 2 detik.
+                </p>
               </div>
             ) : (
               <button
@@ -368,6 +422,8 @@ export default function HomePage() {
             )}
           </div>
         </div>
+
+        <LandUseMapSection />
       </main>
 
       <footer className="border-t border-slate-200 bg-white/70 mt-8">

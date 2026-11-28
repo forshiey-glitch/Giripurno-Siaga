@@ -10,11 +10,12 @@ Sistem peringatan dini kebakaran hutan dan lahan tanpa biaya untuk **Desa Giripu
 - **Bounding Box NASA FIRMS**: `112.45,-7.92,112.60,-7.78`
 - **Endpoint NASA FIRMS**: `https://firms.modaps.eosdis.nasa.gov/api/area/csv/{MAP_KEY}/VIIRS_SNPP_NRT/112.45,-7.92,112.60,-7.78/1`
 
-## Ambang Batas Peringatan (Cron)
+## Fitur Utama
 
-- **Cuaca Ekstrem**: Suhu `> 35°C` dan Kelembaban `< 40%` → Push notification `"Waspada Kebakaran Hutan"`.
-- **Titik Panas Satelit**: NASA FIRMS mendeteksi titik panas (`confidence nominal/high`) → Push notification `"Titik Panas Terdeteksi"`.
-- **Jadwal Cron Vercel Hobby**: `"0 6 * * *"` (sekali sehari pada `06:00 UTC` / `13:00 WIB` melalui `vercel.json`).
+- **Dashboard Peringatan Cuaca**: Kartu besar dengan warna latar dinamis (Hijau/Kuning/Merah) menampilkan suhu, kelembaban, dan kecepatan angin dari BMKG.
+- **Peta Satelit Interaktif & Diagram Komposisi Lahan**: Peta Leaflet dengan citra satelit murni (Esri World Imagery & OpenStreetMap, tanpa garis batas wilayah) terpusat di `-7.8643719, 112.55902414` (zoom 14) tersinkronisasi dengan diagram lingkaran Recharts (`Pemukiman 5%`, `Hutan Rimbun 40%`, `Hutan Terbuka 7%`, `Hutan Gundul 3%`, `Lahan Pertanian & Lainnya 45%`).
+- **Web Push & Tes Notifikasi (2 Detik)**: Pendaftaran Service Worker `public/sw.js` ke Vercel KV (`sub:{endpoint}`) serta tombol **"Coba Tes Notifikasi (2 Detik)"** melalui `/api/test-notify`.
+- **Evaluasi Cron Otomatis**: Jadwal Vercel Hobby `"0 6 * * *"` mengevaluasi `suhu > 35°C & kelembaban < 40%` (*Waspada Kebakaran Hutan*) dan titik panas NASA FIRMS `confidence nominal/high` (*Titik Panas Terdeteksi*).
 
 ## Struktur Folder (Next.js App Router Siap Deploy di `vercel-nextjs/`)
 
@@ -23,25 +24,30 @@ vercel-nextjs/
 ├── app/
 │   ├── api/
 │   │   ├── cron/
-│   │   │   └── route.ts        # Vercel Cron: BMKG + FIRMS → evaluasi → push ke KV sub:*
+│   │   │   └── route.ts             # Vercel Cron: BMKG + FIRMS → evaluasi → push ke KV sub:*
 │   │   ├── firms/
-│   │   │   └── route.ts        # Proxy aman NASA FIRMS CSV (confidence nominal/high)
-│   │   └── subscribe/
-│   │       └── route.ts        # Simpan/hapus PushSubscription di KV (key: sub:{endpoint})
+│   │   │   └── route.ts             # Proxy aman NASA FIRMS CSV (confidence nominal/high)
+│   │   ├── subscribe/
+│   │   │   └── route.ts             # Simpan/hapus PushSubscription di KV (key: sub:{endpoint})
+│   │   └── test-notify/
+│   │       └── route.ts             # Simulasi Web Push asli dengan delay 2000ms (setTimeout)
 │   ├── globals.css
 │   ├── layout.tsx
-│   └── page.tsx                # Dashboard mobile-first + fetch realtime BMKG di client
+│   └── page.tsx                     # Dashboard mobile-first + fetch realtime BMKG di client
+├── components/
+│   ├── GiripurnoLeafletMap.tsx      # Peta satelit Esri World Imagery + marker & sorotan zona
+│   └── LandUseMapSection.tsx        # Sinkronisasi Peta Leaflet & Diagram Lingkaran Recharts
 ├── lib/
-│   ├── kv.ts                   # Koneksi @vercel/kv via KV_REST_API_URL & KV_REST_API_TOKEN
-│   └── wildfire.ts             # Parser BMKG, parser CSV FIRMS, & evaluasi risiko
+│   ├── kv.ts                        # Koneksi @vercel/kv via KV_REST_API_URL & KV_REST_API_TOKEN
+│   └── wildfire.ts                  # Parser BMKG, parser CSV FIRMS, & evaluasi risiko
 ├── public/
 │   ├── icon.svg
-│   └── sw.js                   # Service Worker: event push & notificationclick → '/'
+│   └── sw.js                        # Service Worker: event push & notificationclick → '/'
 ├── next.config.mjs
-├── package.json                # dependencies: web-push, @vercel/kv, next, tailwindcss
+├── package.json                     # dependencies: web-push, @vercel/kv, next, tailwindcss, leaflet, react-leaflet, recharts
 ├── postcss.config.mjs
 ├── tsconfig.json
-└── vercel.json                 # Cron schedule: "0 6 * * *"
+└── vercel.json                      # Cron schedule: "0 6 * * *"
 ```
 
 ## Langkah Deployment ke Vercel

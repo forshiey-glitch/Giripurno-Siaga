@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { FirmsHotspotPanel } from './components/FirmsHotspotPanel';
 import { ForecastStrip } from './components/ForecastStrip';
+import { LandUseMapSection } from './components/LandUseMapSection';
 import { PushAlertButton } from './components/PushAlertButton';
 import { RiskWeatherCard } from './components/RiskWeatherCard';
 import {
@@ -106,11 +107,11 @@ export default function App() {
             <a href="#titik-panas" className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0">
               Titik Panas
             </a>
+            <a href="#peta-lahan" className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0">
+              Peta Lahan
+            </a>
             <a href="#prakiraan" className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0">
               Prakiraan
-            </a>
-            <a href="#ambang-batas" className="hover:text-slate-950 transition-colors whitespace-nowrap shrink-0">
-              Ambang Siaga
             </a>
           </nav>
 
@@ -186,6 +187,9 @@ export default function App() {
             </section>
           </div>
         </div>
+
+        {/* Interactive Satellite Map + Land Use Pie Chart */}
+        <LandUseMapSection />
 
         {/* 24-Hour 3-Hour Interval Forecast Strip */}
         {bmkg && (

@@ -140,18 +140,24 @@ export function PushAlertButton() {
   async function handleTestNotification() {
     if (!endpoint) return;
     setTesting(true);
-    setFeedback(null);
+    setFeedback('Menunggu 2 detik sebelum mengirim notifikasi uji coba...');
     try {
-      const res = await fetch('/api/test-push', {
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js');
+      const currentSub = reg ? await reg.pushManager.getSubscription() : null;
+
+      const res = await fetch('/api/test-notify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ endpoint }),
+        body: JSON.stringify({
+          endpoint,
+          subscription: currentSub ? currentSub.toJSON() : undefined,
+        }),
       });
       if (!res.ok) {
         const errBody = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(errBody.error || 'Gagal mengirim notifikasi uji coba.');
       }
-      setFeedback('Notifikasi uji coba dikirim ke perangkat ini.');
+      setFeedback('Notifikasi tes berhasil dikirim melalui Service Worker.');
     } catch (err) {
       setFeedback(
         err instanceof Error ? err.message : 'Gagal mengirim notifikasi uji coba.'
@@ -209,7 +215,7 @@ export function PushAlertButton() {
               className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{testing ? 'Mengirim...' : 'Uji Notifikasi'}</span>
+              <span>{testing ? 'Mengirim (2 Detik)...' : 'Coba Tes Notifikasi (2 Detik)'}</span>
             </button>
             <button
               type="button"
@@ -220,6 +226,10 @@ export function PushAlertButton() {
               <span>Nonaktifkan</span>
             </button>
           </div>
+
+          <p className="text-xs text-slate-600 leading-relaxed pt-1">
+            Tips: Tekan tombol ini, lalu segera tutup browser atau buka aplikasi lain. Notifikasi akan tetap muncul dalam 2 detik.
+          </p>
         </div>
       ) : (
         <button

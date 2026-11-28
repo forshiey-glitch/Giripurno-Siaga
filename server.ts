@@ -232,25 +232,42 @@ async function startServer() {
     }
   });
 
-  app.post('/api/test-push', async (req, res) => {
-    const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint : '';
+  const handleTestNotify = async (req: express.Request, res: express.Response) => {
+    const bodySubscription = req.body?.subscription;
+    const endpoint =
+      typeof req.body?.endpoint === 'string'
+        ? req.body.endpoint
+        : typeof bodySubscription?.endpoint === 'string'
+          ? bodySubscription.endpoint
+          : '';
+
     if (!endpoint) {
       return res.status(400).json({ error: 'Endpoint subscription diperlukan.' });
     }
+
     try {
-      const sub = await getSubscription(endpoint);
-      if (!sub) {
+      let targetSub = await getSubscription(endpoint);
+      if (!targetSub && isValidPushSubscription(bodySubscription)) {
+        await saveSubscription(bodySubscription);
+        targetSub = bodySubscription;
+      }
+
+      if (!targetSub) {
         return res.status(404).json({ error: 'Subscription tidak ditemukan di server.' });
       }
+
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
       await webpush.sendNotification(
-        sub,
+        targetSub,
         JSON.stringify({
-          title: 'Notifikasi Siaga Karhutla Aktif',
-          body: 'Perangkat Anda telah terhubung untuk menerima peringatan dini kebakaran hutan Desa Giripurno.',
+          title: '✅ Tes Berhasil!',
+          body: 'Sistem peringatan Giripurno Siaga aktif. Notifikasi akan muncul seperti ini jika ada bahaya kebakaran.',
           icon: '/icon.svg',
           data: { url: '/' },
         })
       );
+
       return res.json({ ok: true });
     } catch (err) {
       const statusCode = (err as { statusCode?: number })?.statusCode;
@@ -260,7 +277,10 @@ async function startServer() {
       const message = err instanceof Error ? err.message : 'Gagal mengirim notifikasi uji coba.';
       return res.status(500).json({ error: message });
     }
-  });
+  };
+
+  app.post('/api/test-notify', handleTestNotify);
+  app.post('/api/test-push', handleTestNotify);
 
   const handleCron = async (req: express.Request, res: express.Response) => {
     const cronSecret = process.env.CRON_SECRET?.trim();
