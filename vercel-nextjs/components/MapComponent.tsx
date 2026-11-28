@@ -62,14 +62,14 @@ function MapZonePopupController({ activeZone }: { activeZone: LandUseZone | null
   return null;
 }
 
-interface MapComponentProps {
+export interface MapComponentProps {
   activeIndex: number | null;
-  basemap: 'satellite' | 'osm';
+  basemap?: 'satellite' | 'osm';
 }
 
 export default function MapComponent({
   activeIndex,
-  basemap,
+  basemap = 'satellite',
 }: MapComponentProps) {
   const villageIcon = useMemo(() => createVillagePinIcon(), []);
   const activeZone = activeIndex !== null ? LAND_USE_DATA[activeIndex] ?? null : null;
